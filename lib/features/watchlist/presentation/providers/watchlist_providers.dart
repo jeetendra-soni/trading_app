@@ -50,8 +50,11 @@ class WatchlistNotifier extends StateNotifier<WatchlistState> {
   Future<void> loadWatchlists() async {
     state = state.copyWith(isLoading: true);
     final lists = await _repository.getWatchlists();
-    final activeId =
-        lists.isNotEmpty ? lists.first.id : '';
+    final savedActiveId = await _repository.getActiveWatchlistId();
+    final activeId = (savedActiveId != null && lists.any((w) => w.id == savedActiveId))
+        ? savedActiveId
+        : (lists.isNotEmpty ? lists.first.id : '');
+
     state = WatchlistState(
       watchlists: lists,
       activeWatchlistId: activeId,
@@ -60,6 +63,7 @@ class WatchlistNotifier extends StateNotifier<WatchlistState> {
   }
 
   void setActiveWatchlist(String id) {
+    _repository.saveActiveWatchlistId(id);
     state = state.copyWith(activeWatchlistId: id);
   }
 
@@ -71,6 +75,7 @@ class WatchlistNotifier extends StateNotifier<WatchlistState> {
       symbols: [],
     );
     await _repository.saveWatchlist(newWatchlist);
+    await _repository.saveActiveWatchlistId(newId);
     final updatedLists = [...state.watchlists, newWatchlist];
     state = state.copyWith(
       watchlists: updatedLists,
@@ -96,6 +101,7 @@ class WatchlistNotifier extends StateNotifier<WatchlistState> {
     await _repository.deleteWatchlist(id);
     final updatedLists = state.watchlists.where((w) => w.id != id).toList();
     final nextActiveId = updatedLists.isNotEmpty ? updatedLists.first.id : '';
+    await _repository.saveActiveWatchlistId(nextActiveId);
 
     state = state.copyWith(
       watchlists: updatedLists,

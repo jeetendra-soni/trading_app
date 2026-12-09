@@ -1,10 +1,7 @@
-import 'dart:math';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trading_app/core/constants/app_routes.dart';
-import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/loading_view.dart';
 import 'package:trading_app/core/widgets/responsive_center.dart';
@@ -17,9 +14,7 @@ import 'package:trading_app/features/chart/presentation/widgets/candle_info_shee
 import 'package:trading_app/features/chart/presentation/widgets/candle_ohlc_header.dart';
 import 'package:trading_app/features/chart/presentation/widgets/candlestick_chart_canvas.dart';
 import 'package:trading_app/features/chart/presentation/widgets/chart_toolbar.dart';
-import 'package:trading_app/features/chart/presentation/widgets/indicator_panel.dart';
 import 'package:trading_app/features/chart/presentation/widgets/timeframe_selector.dart';
-import 'package:trading_app/features/chart/presentation/widgets/volume_chart.dart';
 
 /// Production-Grade Professional Interactive Trading Terminal Chart Screen
 class StockChartScreen extends ConsumerStatefulWidget {
@@ -159,203 +154,24 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
                               subPanelsHeight)
                           .clamp(120.0, 500.0);
 
-                      final currentLtp =
-                          chartState.latestCandle?.closeInPaise ?? maxPaise;
-                      final isBullish =
-                          chartState.latestCandle?.isBullish ?? true;
-                      final badgeColor =
-                          isBullish ? AppColors.gainGreen : AppColors.lossRed;
 
-                      final priceRange = max(1, maxPaise - minPaise);
-                      final ratioLtp = (currentLtp - minPaise) / priceRange;
-                      final ltpY = mainPriceCanvasHeight *
-                          (1.0 - ratioLtp.clamp(0.0, 1.0));
-
-                      return Row(
+                      return Column(
                         children: [
-                          // Horizontally Scrollable Multi-Panel Canvas
+                          // Main Price & Overlay Canvas
                           Expanded(
-                            child: GestureDetector(
-                              onScaleUpdate: (details) {
-                                setState(() {
-                                  _candleWidth = (_candleWidth * details.scale)
-                                      .clamp(8.0, 45.0);
-                                });
+                            child: CandlestickChartCanvas(
+                              candles: candles,
+                              indicatorValues: chartState.indicatorValues,
+                              activeIndicators: activeIndicators,
+                              settings: settings,
+                              candleWidth: _candleWidth,
+                              height: mainPriceCanvasHeight,
+                              selectedIndex: _selectedIndex,
+                              onCandleSelected: (index) {
+                                setState(() => _selectedIndex = index);
+                                _showCandleDetailsModal(
+                                    context, chartState, index);
                               },
-                              child: SingleChildScrollView(
-                                controller: _scrollController,
-                                scrollDirection: Axis.horizontal,
-                                dragStartBehavior: DragStartBehavior.down,
-                                physics: const BouncingScrollPhysics(),
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    children: [
-                                      // Main Price & Overlay Canvas
-                                      CandlestickChartCanvas(
-                                        candles: candles,
-                                        indicatorValues: chartState.indicatorValues,
-                                        activeIndicators: activeIndicators,
-                                        settings: settings,
-                                        candleWidth: _candleWidth,
-                                        height: mainPriceCanvasHeight,
-                                        selectedIndex: _selectedIndex,
-                                        onPanScroll: (deltaX) {
-                                          if (_scrollController.hasClients) {
-                                            final newOffset = (_scrollController.offset - deltaX)
-                                                .clamp(0.0, _scrollController.position.maxScrollExtent);
-                                            _scrollController.jumpTo(newOffset);
-                                          }
-                                        },
-                                        onTouch: (pos, width) {
-                                          final index = (pos.dx / _candleWidth)
-                                              .floor()
-                                              .clamp(0, candles.length - 1);
-                                          setState(() => _selectedIndex = index);
-                                          _showCandleDetailsModal(
-                                              context, chartState, index);
-                                        },
-                                      ),
-
-                                      // Volume Chart Section
-                                      if (settings.showVolume)
-                                        VolumeChart(
-                                          candles: candles,
-                                          height: volumeHeight,
-                                          candleWidth: _candleWidth,
-                                        ),
-
-                                      // Sub-Chart Indicators (RSI, MACD)
-                                      ...subChartPanels.map((ind) {
-                                        final values =
-                                            chartState.indicatorValues[ind.id] ?? [];
-                                        return IndicatorPanel(
-                                          config: ind,
-                                          values: values,
-                                          height: 60,
-                                          candleWidth: _candleWidth,
-                                        );
-                                      }),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Dynamic Right Y-Axis Price Scale with High, Low, and Live LTP Badges
-                          Container(
-                            width: 68,
-                            height: totalAvailableHeight,
-                            color: AppColors.background.withValues(alpha: 0.90),
-                            child: Stack(
-                              children: [
-                                // Multi-level intermediate price tick values
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: List.generate(6, (index) {
-                                    final ratio = (5 - index) / 5.0;
-                                    final levelPrice = minPaise +
-                                        ((maxPaise - minPaise) * ratio).round();
-                                    return Text(
-                                      Money.fromPaise(levelPrice)
-                                          .formatRupees(showSymbol: false),
-                                      style: const TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    );
-                                  }),
-                                ),
-
-                                // Marked High Price Badge
-                                Positioned(
-                                  top: 0,
-                                  right: 2,
-                                  left: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 2, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.card,
-                                      borderRadius: BorderRadius.circular(3),
-                                      border: Border.all(color: AppColors.border),
-                                    ),
-                                    child: Text(
-                                      'H: ${Money.fromPaise(maxPaise).formatRupees(showSymbol: false)}',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: AppColors.textPrimary,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Marked Low Price Badge
-                                Positioned(
-                                  bottom: 0,
-                                  right: 2,
-                                  left: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 2, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.card,
-                                      borderRadius: BorderRadius.circular(3),
-                                      border: Border.all(color: AppColors.border),
-                                    ),
-                                    child: Text(
-                                      'L: ${Money.fromPaise(minPaise).formatRupees(showSymbol: false)}',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: AppColors.textPrimary,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Live Traded Price (LTP) Dynamic Badge
-                                Positioned(
-                                  top: (ltpY - 10)
-                                      .clamp(16.0, mainPriceCanvasHeight - 20),
-                                  right: 2,
-                                  left: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 4, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: badgeColor,
-                                      borderRadius: BorderRadius.circular(4),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Colors.black45,
-                                          blurRadius: 4,
-                                        ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      Money.fromPaise(currentLtp)
-                                          .formatRupees(showSymbol: false),
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: isBullish
-                                            ? Colors.black
-                                            : Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
                         ],

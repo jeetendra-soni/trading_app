@@ -1,13 +1,13 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:swm_chart/swm_chart.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/features/chart/domain/models/chart_indicator.dart';
 import 'package:trading_app/features/chart/domain/models/chart_settings.dart';
 import 'package:trading_app/features/chart/domain/models/indicator_value.dart';
 import 'package:trading_app/features/market/domain/models/candle.dart';
 
-/// Core interactive Candlestick & Technical Overlay Painter Canvas
-class CandlestickChartCanvas extends StatelessWidget {
+/// Interactive TradingView-style Candlestick & Technical Overlay Chart Canvas powered by swm_chart.
+class CandlestickChartCanvas extends StatefulWidget {
   final List<Candle> candles;
   final Map<String, List<IndicatorValue>> indicatorValues;
   final List<ChartIndicatorConfig> activeIndicators;
@@ -15,6 +15,7 @@ class CandlestickChartCanvas extends StatelessWidget {
   final double height;
   final double candleWidth;
   final int? selectedIndex;
+  final ValueChanged<int>? onCandleSelected;
   final Function(Offset localPosition, double totalWidth)? onTouch;
   final Function(double deltaX)? onPanScroll;
 
@@ -27,254 +28,228 @@ class CandlestickChartCanvas extends StatelessWidget {
     this.height = 320,
     required this.candleWidth,
     this.selectedIndex,
+    this.onCandleSelected,
     this.onTouch,
     this.onPanScroll,
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (candles.isEmpty) return SizedBox(height: height);
+  State<CandlestickChartCanvas> createState() => _CandlestickChartCanvasState();
+}
 
-    int minPaise = candles.first.lowInPaise;
-    int maxPaise = candles.first.highInPaise;
+class _CandlestickChartCanvasState extends State<CandlestickChartCanvas> {
+  late ChartController _chartController;
+  late CandlestickSeriesApi _candlestickSeries;
+  HistogramSeriesApi? _volumeSeries;
+  final Map<String, LineSeriesApi> _indicatorSeriesMap = {};
 
-    for (final c in candles) {
-      if (c.lowInPaise < minPaise) minPaise = c.lowInPaise;
-      if (c.highInPaise > maxPaise) maxPaise = c.highInPaise;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _initChart();
+  }
 
-    final double totalWidth = candles.length * candleWidth;
-
-    return SizedBox(
-      height: height,
-      width: totalWidth,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanUpdate: (details) {
-          onPanScroll?.call(details.delta.dx);
-        },
-        onTapUp: (details) =>
-            onTouch?.call(details.localPosition, totalWidth),
-        child: CustomPaint(
-          painter: _CanvasPainter(
-            candles: candles,
-            indicatorValues: indicatorValues,
-            activeIndicators: activeIndicators,
-            settings: settings,
-            candleWidth: candleWidth,
-            minPaise: minPaise,
-            maxPaise: maxPaise,
-            selectedIndex: selectedIndex,
+  void _initChart() {
+    _chartController = ChartController(
+      options: ChartOptions(
+        layout: const LayoutOptions(
+          backgroundColor: AppColors.background,
+          textColor: AppColors.textSecondary,
+        ),
+        grid: GridOptions(
+          vertLines: GridLineOptions(
+            color: widget.settings.showGridLines
+                ? AppColors.border.withValues(alpha: 0.3)
+                : Colors.transparent,
           ),
+          horzLines: GridLineOptions(
+            color: widget.settings.showGridLines
+                ? AppColors.border.withValues(alpha: 0.3)
+                : Colors.transparent,
+          ),
+        ),
+        rightPriceScale: const PriceScaleOptions(
+          borderColor: AppColors.border,
+          textColor: AppColors.textSecondary,
+        ),
+        timeScale: const TimeScaleOptions(
+          borderColor: AppColors.border,
+          timeVisible: true,
+          secondsVisible: false,
+        ),
+        crosshair: CrosshairOptions(
+          mode: widget.settings.showCrosshair ? CrosshairMode.normal : CrosshairMode.hidden,
+          vertLine: const CrosshairLineOptions(color: AppColors.primary),
+          horzLine: const CrosshairLineOptions(color: AppColors.primary),
         ),
       ),
     );
+
+    _candlestickSeries = _chartController.addCandlestickSeries(
+      CandlestickSeriesOptions(
+        upColor: widget.settings.bullishColor,
+        downColor: widget.settings.bearishColor,
+        wickUpColor: widget.settings.bullishColor,
+        wickDownColor: widget.settings.bearishColor,
+        borderUpColor: widget.settings.bullishColor,
+        borderDownColor: widget.settings.bearishColor,
+      ),
+    );
+
+    if (widget.settings.showVolume) {
+      _volumeSeries = _chartController.addHistogramSeries(
+        const HistogramSeriesOptions(
+          priceScaleId: 'volume_scale',
+          priceFormat: PriceFormat.volume(),
+        ),
+      );
+      _chartController.priceScale('volume_scale').applyOptions(
+            const PriceScaleOptions(
+              scaleMargins: ScaleMargins(top: 0.75, bottom: 0),
+              visible: false,
+            ),
+          );
+    }
+
+    _updateData();
+
+    _chartController.subscribeClick((params) {
+      if (!mounted) return;
+      if (params.time != null && widget.candles.isNotEmpty) {
+        final candleTimeSeconds = params.time!;
+        final index = widget.candles.indexWhere(
+          (c) => (c.timestamp.millisecondsSinceEpoch ~/ 1000) == candleTimeSeconds,
+        );
+        if (index != -1) {
+          widget.onCandleSelected?.call(index);
+        }
+      } else if (params.logical != null && widget.candles.isNotEmpty) {
+        final index = params.logical!.clamp(0, widget.candles.length - 1);
+        widget.onCandleSelected?.call(index);
+      }
+    });
   }
-}
-
-class _CanvasPainter extends CustomPainter {
-  final List<Candle> candles;
-  final Map<String, List<IndicatorValue>> indicatorValues;
-  final List<ChartIndicatorConfig> activeIndicators;
-  final ChartSettings settings;
-  final double candleWidth;
-  final int minPaise;
-  final int maxPaise;
-  final int? selectedIndex;
-
-  _CanvasPainter({
-    required this.candles,
-    required this.indicatorValues,
-    required this.activeIndicators,
-    required this.settings,
-    required this.candleWidth,
-    required this.minPaise,
-    required this.maxPaise,
-    this.selectedIndex,
-  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (candles.isEmpty || size.height <= 0) return;
+  void didUpdateWidget(CandlestickChartCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.candles != oldWidget.candles ||
+        widget.activeIndicators != oldWidget.activeIndicators ||
+        widget.settings != oldWidget.settings) {
+      _updateData();
+    }
+  }
 
-    final priceRange = max(1, maxPaise - minPaise);
-    final yMin = minPaise - (priceRange * 0.05).round();
-    final yMax = maxPaise + (priceRange * 0.05).round();
-    final totalYRange = max(1, yMax - yMin);
+  void _updateData() {
+    if (widget.candles.isEmpty) return;
 
-    // Draw Gridlines
-    if (settings.showGridLines) {
-      final gridPaint = Paint()
-        ..color = AppColors.border
-        ..strokeWidth = 0.8;
+    final candlestickData = <CandlestickData>[];
+    final volumeData = <HistogramData>[];
 
-      const steps = 4;
-      for (int i = 0; i <= steps; i++) {
-        final y = size.height * (1.0 - (i / steps));
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    for (final c in widget.candles) {
+      final t = c.timestamp.millisecondsSinceEpoch ~/ 1000;
+      candlestickData.add(CandlestickData(
+        time: t,
+        open: c.openInPaise / 100.0,
+        high: c.highInPaise / 100.0,
+        low: c.lowInPaise / 100.0,
+        close: c.closeInPaise / 100.0,
+      ));
+
+      if (widget.settings.showVolume) {
+        volumeData.add(HistogramData(
+          time: t,
+          value: c.volume.toDouble(),
+          color: c.isBullish
+              ? widget.settings.bullishColor.withValues(alpha: 0.3)
+              : widget.settings.bearishColor.withValues(alpha: 0.3),
+        ));
       }
     }
 
-    final bodyWidth = max(2.0, candleWidth * 0.7);
+    _candlestickSeries.setData(candlestickData);
 
-    // Draw Candlesticks
-    for (int i = 0; i < candles.length; i++) {
-      final candle = candles[i];
-      final double xCenter = i * candleWidth + candleWidth / 2;
-
-      final isBullish = candle.isBullish;
-      final Color candleColor =
-          isBullish ? settings.bullishColor : settings.bearishColor;
-
-      final candlePaint = Paint()
-        ..color = candleColor
-        ..style = PaintingStyle.fill;
-
-      final wickPaint = Paint()
-        ..color = candleColor
-        ..strokeWidth = 1.2;
-
-      final double highY =
-          size.height * (1.0 - (candle.highInPaise - yMin) / totalYRange);
-      final double lowY =
-          size.height * (1.0 - (candle.lowInPaise - yMin) / totalYRange);
-      final double openY =
-          size.height * (1.0 - (candle.openInPaise - yMin) / totalYRange);
-      final double closeY =
-          size.height * (1.0 - (candle.closeInPaise - yMin) / totalYRange);
-
-      canvas.drawLine(Offset(xCenter, highY), Offset(xCenter, lowY), wickPaint);
-
-      final double topY = min(openY, closeY);
-      final double bottomY = max(openY, closeY);
-      final double bodyHeight = max(1.5, bottomY - topY);
-
-      canvas.drawRect(
-        Rect.fromLTWH(xCenter - bodyWidth / 2, topY, bodyWidth, bodyHeight),
-        candlePaint,
-      );
+    if (widget.settings.showVolume && _volumeSeries != null) {
+      _volumeSeries!.setData(volumeData);
     }
 
-    // Draw Overlay Indicators (SMA, EMA, Bollinger Bands)
-    for (final config in activeIndicators) {
+    // Technical Indicators (SMA, EMA, Bollinger Bands Overlay)
+    for (final config in widget.activeIndicators) {
       if (config.position != IndicatorPanelPosition.overlayOnPrice) continue;
-      final series = indicatorValues[config.id];
-      if (series == null || series.isEmpty) continue;
+      final seriesValues = widget.indicatorValues[config.id];
+      if (seriesValues == null || seriesValues.isEmpty) continue;
 
       if (config.type == IndicatorType.bollingerBands) {
-        _paintBollingerBands(canvas, size, series, config, yMin, totalYRange);
+        final upperData = <LineData>[];
+        final lowerData = <LineData>[];
+        for (int i = 0; i < seriesValues.length && i < widget.candles.length; i++) {
+          final t = widget.candles[i].timestamp.millisecondsSinceEpoch ~/ 1000;
+          final v = seriesValues[i];
+          if (v.bbUpper != null) upperData.add(LineData(time: t, value: v.bbUpper!));
+          if (v.bbLower != null) lowerData.add(LineData(time: t, value: v.bbLower!));
+        }
+
+        final upperKey = '${config.id}_upper';
+        final lowerKey = '${config.id}_lower';
+
+        final upperSeries = _indicatorSeriesMap.putIfAbsent(
+          upperKey,
+          () => _chartController.addLineSeries(
+            LineSeriesOptions(
+              color: config.primaryColor,
+              lineWidth: 1.2,
+              priceLineVisible: false,
+              lastValueVisible: false,
+            ),
+          ),
+        );
+        upperSeries.setData(upperData);
+
+        final lowerSeries = _indicatorSeriesMap.putIfAbsent(
+          lowerKey,
+          () => _chartController.addLineSeries(
+            LineSeriesOptions(
+              color: config.primaryColor,
+              lineWidth: 1.2,
+              priceLineVisible: false,
+              lastValueVisible: false,
+            ),
+          ),
+        );
+        lowerSeries.setData(lowerData);
       } else {
-        _paintLineIndicator(canvas, size, series, config, yMin, totalYRange);
-      }
-    }
-
-    // Draw Interactive Crosshair
-    if (settings.showCrosshair &&
-        selectedIndex != null &&
-        selectedIndex! >= 0 &&
-        selectedIndex! < candles.length) {
-      final selectedCandle = candles[selectedIndex!];
-      final double xCenter =
-          selectedIndex! * candleWidth + candleWidth / 2;
-      final double closeY = size.height *
-          (1.0 - (selectedCandle.closeInPaise - yMin) / totalYRange);
-
-      final crosshairPaint = Paint()
-        ..color = AppColors.primary
-        ..strokeWidth = 1.0;
-
-      canvas.drawLine(
-          Offset(xCenter, 0), Offset(xCenter, size.height), crosshairPaint);
-      canvas.drawLine(
-          Offset(0, closeY), Offset(size.width, closeY), crosshairPaint);
-    }
-  }
-
-  void _paintLineIndicator(
-    Canvas canvas,
-    Size size,
-    List<IndicatorValue> series,
-    ChartIndicatorConfig config,
-    int yMin,
-    int totalYRange,
-  ) {
-    final linePaint = Paint()
-      ..color = config.primaryColor
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    final path = Path();
-    bool hasStarted = false;
-
-    for (int i = 0; i < series.length; i++) {
-      final val = series[i].value;
-      if (val != null) {
-        final double x = i * candleWidth + candleWidth / 2;
-        final int valPaise = (val * 100).round();
-        final double y =
-            size.height * (1.0 - (valPaise - yMin) / totalYRange);
-
-        if (!hasStarted) {
-          path.moveTo(x, y);
-          hasStarted = true;
-        } else {
-          path.lineTo(x, y);
+        final lineData = <LineData>[];
+        for (int i = 0; i < seriesValues.length && i < widget.candles.length; i++) {
+          final t = widget.candles[i].timestamp.millisecondsSinceEpoch ~/ 1000;
+          final v = seriesValues[i];
+          if (v.value != null) lineData.add(LineData(time: t, value: v.value!));
         }
+
+        final lineSeries = _indicatorSeriesMap.putIfAbsent(
+          config.id,
+          () => _chartController.addLineSeries(
+            LineSeriesOptions(
+              color: config.primaryColor,
+              lineWidth: 1.5,
+              priceLineVisible: false,
+              lastValueVisible: false,
+            ),
+          ),
+        );
+        lineSeries.setData(lineData);
       }
     }
-
-    canvas.drawPath(path, linePaint);
-  }
-
-  void _paintBollingerBands(
-    Canvas canvas,
-    Size size,
-    List<IndicatorValue> series,
-    ChartIndicatorConfig config,
-    int yMin,
-    int totalYRange,
-  ) {
-    final upperPath = Path();
-    final lowerPath = Path();
-    bool upperStarted = false;
-    bool lowerStarted = false;
-
-    for (int i = 0; i < series.length; i++) {
-      final v = series[i];
-      final double x = i * candleWidth + candleWidth / 2;
-
-      if (v.bbUpper != null) {
-        final y = size.height *
-            (1.0 - ((v.bbUpper! * 100).round() - yMin) / totalYRange);
-        if (!upperStarted) {
-          upperPath.moveTo(x, y);
-          upperStarted = true;
-        } else {
-          upperPath.lineTo(x, y);
-        }
-      }
-
-      if (v.bbLower != null) {
-        final y = size.height *
-            (1.0 - ((v.bbLower! * 100).round() - yMin) / totalYRange);
-        if (!lowerStarted) {
-          lowerPath.moveTo(x, y);
-          lowerStarted = true;
-        } else {
-          lowerPath.lineTo(x, y);
-        }
-      }
-    }
-
-    final paint = Paint()
-      ..color = config.primaryColor
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
-
-    canvas.drawPath(upperPath, paint);
-    canvas.drawPath(lowerPath, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _CanvasPainter oldDelegate) => true;
+  Widget build(BuildContext context) {
+    if (widget.candles.isEmpty) return SizedBox(height: widget.height);
+
+    return SizedBox(
+      height: widget.height,
+      child: SwmChart(
+        controller: _chartController,
+      ),
+    );
+  }
 }

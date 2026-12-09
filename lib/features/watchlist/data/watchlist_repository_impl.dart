@@ -10,10 +10,25 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
   WatchlistRepositoryImpl([Box? box])
       : _box = box ?? Hive.box(AppConstants.watchlistBoxName);
 
+  static const String _activeIdKey = '_active_watchlist_id';
+
   @override
   Future<List<Watchlist>> getWatchlists() async {
-    final rawData = _box.values.toList();
-    if (rawData.isEmpty) {
+    final rawData = _box.values.where((e) => e != _box.get(_activeIdKey)).toList();
+    final keys = _box.keys.toList();
+    final watchlists = <Watchlist>[];
+
+    for (final key in keys) {
+      if (key == _activeIdKey) continue;
+      final val = _box.get(key);
+      if (val != null) {
+        final Map<String, dynamic> jsonMap =
+            val is String ? jsonDecode(val) : Map<String, dynamic>.from(val as Map);
+        watchlists.add(Watchlist.fromJson(jsonMap));
+      }
+    }
+
+    if (watchlists.isEmpty && rawData.isEmpty) {
       final defaultList = [
         const Watchlist(
           id: 'w_default',
@@ -33,11 +48,7 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
       return defaultList;
     }
 
-    return rawData.map((e) {
-      final Map<String, dynamic> jsonMap =
-          e is String ? jsonDecode(e) : Map<String, dynamic>.from(e as Map);
-      return Watchlist.fromJson(jsonMap);
-    }).toList();
+    return watchlists;
   }
 
   @override
@@ -70,5 +81,15 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
 
     final updated = watchlist.copyWith(symbols: updatedSymbols);
     await saveWatchlist(updated);
+  }
+
+  @override
+  Future<String?> getActiveWatchlistId() async {
+    return _box.get(_activeIdKey) as String?;
+  }
+
+  @override
+  Future<void> saveActiveWatchlistId(String id) async {
+    await _box.put(_activeIdKey, id);
   }
 }
