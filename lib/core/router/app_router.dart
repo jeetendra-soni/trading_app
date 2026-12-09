@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
+import 'package:trading_app/features/chart/presentation/screens/stock_chart_screen.dart';
 import 'package:trading_app/features/market/presentation/screens/market_screen.dart';
-import 'package:trading_app/features/market/presentation/screens/stock_detail_screen.dart';
 import 'package:trading_app/features/portfolio/presentation/screens/holdings_screen.dart';
 import 'package:trading_app/features/trading/domain/models/order_model.dart';
 import 'package:trading_app/features/trading/presentation/screens/orders_screen.dart';
@@ -50,7 +50,7 @@ class AppRouter {
         path: '/stock_detail',
         builder: (context, state) {
           final symbol = state.uri.queryParameters['symbol'] ?? 'RELIANCE';
-          return StockDetailScreen(symbol: symbol);
+          return StockChartScreen(initialSymbol: symbol);
         },
       ),
       GoRoute(
