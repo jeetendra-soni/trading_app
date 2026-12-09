@@ -5,4 +5,6 @@ abstract class WatchlistRepository {
   Future<void> saveWatchlist(Watchlist watchlist);
   Future<void> deleteWatchlist(String watchlistId);
   Future<void> reorderStocks(String watchlistId, int oldIndex, int newIndex);
+  Future<String?> getActiveWatchlistId();
+  Future<void> saveActiveWatchlistId(String id);
 }

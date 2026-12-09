@@ -405,6 +405,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  swm_chart:
+    dependency: "direct main"
+    description:
+      name: swm_chart
+      sha256: a24d91b3c47e3bff44dbee9e5f0c8a253094bbe64ab76debd6d69825678fc8f7
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.0"
   term_glyph:
     dependency: transitive
     description:
