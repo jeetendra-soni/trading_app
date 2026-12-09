@@ -16,6 +16,7 @@ class CandlestickChartCanvas extends StatelessWidget {
   final double candleWidth;
   final int? selectedIndex;
   final Function(Offset localPosition, double totalWidth)? onTouch;
+  final Function(double deltaX)? onPanScroll;
 
   const CandlestickChartCanvas({
     super.key,
@@ -27,6 +28,7 @@ class CandlestickChartCanvas extends StatelessWidget {
     required this.candleWidth,
     this.selectedIndex,
     this.onTouch,
+    this.onPanScroll,
   });
 
   @override
@@ -48,6 +50,9 @@ class CandlestickChartCanvas extends StatelessWidget {
       width: totalWidth,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onPanUpdate: (details) {
+          onPanScroll?.call(details.delta.dx);
+        },
         onTapUp: (details) =>
             onTouch?.call(details.localPosition, totalWidth),
         child: CustomPaint(

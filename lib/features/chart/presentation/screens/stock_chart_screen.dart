@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/loading_view.dart';
@@ -45,13 +46,15 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
   }
 
   void _scrollToLatest() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _showCandleDetailsModal(
@@ -73,7 +76,7 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
         onClose: () => Navigator.pop(context),
         onTrade: () {
           Navigator.pop(context);
-          context.push('/trade?symbol=${chartState.symbol}&type=buy');
+          context.push(AppRoutes.tradePath(symbol: chartState.symbol, type: 'buy'));
         },
       ),
     );
@@ -89,17 +92,13 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
   Widget build(BuildContext context) {
     ref.listen(selectedTimeframeProvider, (previous, next) {
       if (previous != next) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _scrollToLatest();
-        });
+        _scrollToLatest();
       }
     });
 
     ref.listen(selectedStockSymbolProvider, (previous, next) {
       if (previous != next) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _scrollToLatest();
-        });
+        _scrollToLatest();
       }
     });
 
@@ -203,6 +202,13 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
                                         candleWidth: _candleWidth,
                                         height: mainPriceCanvasHeight,
                                         selectedIndex: _selectedIndex,
+                                        onPanScroll: (deltaX) {
+                                          if (_scrollController.hasClients) {
+                                            final newOffset = (_scrollController.offset - deltaX)
+                                                .clamp(0.0, _scrollController.position.maxScrollExtent);
+                                            _scrollController.jumpTo(newOffset);
+                                          }
+                                        },
                                         onTouch: (pos, width) {
                                           final index = (pos.dx / _candleWidth)
                                               .floor()
@@ -374,7 +380,7 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                        context.push('/trade?symbol=$currentSymbol&type=buy');
+                        context.push(AppRoutes.tradePath(symbol: currentSymbol, type: 'buy'));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.gainGreen,
@@ -391,7 +397,7 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                        context.push('/trade?symbol=$currentSymbol&type=sell');
+                        context.push(AppRoutes.tradePath(symbol: currentSymbol, type: 'sell'));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.lossRed,

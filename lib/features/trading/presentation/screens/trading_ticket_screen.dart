@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/responsive_center.dart';
@@ -114,6 +115,8 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
   }
 
   void _showConfirmationDialog(BuildContext context, OrderModel order) {
+    final textTheme = Theme.of(context).textTheme;
+
     showModalBottomSheet(
       context: context,
       isDismissible: false,
@@ -134,12 +137,10 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                 size: 64,
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Order Executed Successfully!',
-                style: TextStyle(
-                  fontSize: 20,
+                style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -153,21 +154,24 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                 child: Column(
                   children: [
                     _buildSummaryRow(
+                      context,
                       'Action',
                       '${isBuy ? 'BUY' : 'SELL'} ${order.symbol}',
                       color: isBuy ? AppColors.gainGreen : AppColors.lossRed,
                     ),
                     const Divider(height: 20),
-                    _buildSummaryRow('Product', _productType.name.toUpperCase()),
+                    _buildSummaryRow(context, 'Product', _productType.name.toUpperCase()),
                     const SizedBox(height: 8),
-                    _buildSummaryRow('Quantity', '${order.quantity} shares'),
+                    _buildSummaryRow(context, 'Quantity', '${order.quantity} shares'),
                     const SizedBox(height: 8),
                     _buildSummaryRow(
+                      context,
                       'Execution Price',
                       order.executionPrice.formatRupees(),
                     ),
                     const Divider(height: 20),
                     _buildSummaryRow(
+                      context,
                       'Total Amount Paid',
                       order.totalAmount.formatRupees(),
                       isBold: true,
@@ -182,7 +186,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                     child: OutlinedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        context.go('/orders');
+                        context.go(AppRoutes.orders);
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -196,7 +200,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        context.go('/holdings');
+                        context.go(AppRoutes.holdings);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -215,18 +219,18 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value,
+  Widget _buildSummaryRow(BuildContext context, String label, String value,
       {Color? color, bool isBold = false}) {
+    final textTheme = Theme.of(context).textTheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(label, style: textTheme.bodyMedium),
         Text(
           value,
-          style: TextStyle(
+          style: (isBold ? textTheme.titleMedium : textTheme.bodyMedium)?.copyWith(
             color: color ?? AppColors.textPrimary,
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            fontSize: isBold ? 16 : 14,
           ),
         ),
       ],
@@ -235,6 +239,8 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     final stockRepo = ref.watch(marketRepositoryProvider);
     final stock = stockRepo.getStockBySymbol(widget.symbol);
     final ticker = ref.watch(tickerProvider(widget.symbol));
@@ -283,7 +289,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                 color: AppColors.border,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: const Text('NSE', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              child: Text('NSE', style: textTheme.labelSmall),
             ),
             const SizedBox(width: 8),
             Text(widget.symbol),
@@ -298,6 +304,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
             children: [
               // Header Stock & Live LTP Card
               Card(
+                margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Row(
@@ -308,18 +315,13 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                         children: [
                           Text(
                             widget.symbol,
-                            style: const TextStyle(
-                              fontSize: 20,
+                            style: textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
                             ),
                           ),
                           Text(
                             stock?.name ?? '',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                            ),
+                            style: textTheme.bodySmall,
                           ),
                         ],
                       ),
@@ -347,9 +349,8 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                         child: Text(
                           'BUY',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                             color: isBuy ? Colors.black : AppColors.textSecondary,
                           ),
                         ),
@@ -370,9 +371,8 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                         child: Text(
                           'SELL',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                             color: !isBuy ? Colors.white : AppColors.textSecondary,
                           ),
                         ),
@@ -384,7 +384,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
               const SizedBox(height: 20),
 
               // Product Type Segmented Selector (Delivery vs Intraday)
-              const Text('Product Type', style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('Product Type', style: textTheme.titleSmall),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -394,7 +394,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       selected: _productType == ProductType.delivery,
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
-                      labelStyle: TextStyle(
+                      labelStyle: textTheme.labelMedium?.copyWith(
                         color: _productType == ProductType.delivery ? Colors.white : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
@@ -408,7 +408,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       selected: _productType == ProductType.intraday,
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
-                      labelStyle: TextStyle(
+                      labelStyle: textTheme.labelMedium?.copyWith(
                         color: _productType == ProductType.intraday ? Colors.white : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
@@ -420,7 +420,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
               const SizedBox(height: 16),
 
               // Order Type Segmented Selector (Market vs Limit)
-              const Text('Order Type', style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('Order Type', style: textTheme.titleSmall),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -430,7 +430,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       selected: _orderCategory == OrderTypeCategory.market,
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
-                      labelStyle: TextStyle(
+                      labelStyle: textTheme.labelMedium?.copyWith(
                         color: _orderCategory == OrderTypeCategory.market ? Colors.white : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
@@ -444,7 +444,7 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       selected: _orderCategory == OrderTypeCategory.limit,
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
-                      labelStyle: TextStyle(
+                      labelStyle: textTheme.labelMedium?.copyWith(
                         color: _orderCategory == OrderTypeCategory.limit ? Colors.white : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                       ),
@@ -463,12 +463,12 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
 
               // Limit Price Input Field (Shown if Limit selected)
               if (_orderCategory == OrderTypeCategory.limit) ...[
-                const Text('Limit Price (₹)', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                Text('Limit Price (₹)', style: textTheme.titleSmall),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _limitPriceController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+                  style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                   decoration: const InputDecoration(hintText: 'Enter Limit Price'),
                 ),
                 const SizedBox(height: 20),
@@ -478,12 +478,12 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Quantity', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('Quantity', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   Text(
                     isBuy
                         ? 'Wallet: ${walletBalance.formatRupees()}'
                         : 'Available Qty: ${userHolding.quantity}',
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    style: textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -501,7 +501,10 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       controller: _quantityController,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      style: textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
                       decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(vertical: 12)),
                     ),
                   ),
@@ -546,18 +549,29 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Execution Price', style: TextStyle(color: AppColors.textSecondary)),
-                          Text(Money.fromPaise(currentLtpPaise).formatRupees(), style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                          Text('Execution Price', style: textTheme.bodyMedium),
+                          Text(
+                            Money.fromPaise(currentLtpPaise).formatRupees(),
+                            style: textTheme.titleSmall,
+                          ),
                         ],
                       ),
                       const Divider(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Required Funds / Order Value', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+                          Text(
+                            'Required Funds / Order Value',
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                           Text(
                             projectedOrderValue.formatRupees(),
-                            style: TextStyle(color: themeColor, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: textTheme.titleLarge?.copyWith(
+                              color: themeColor,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
@@ -578,7 +592,9 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
                       Expanded(
                         child: Text(
                           validationError,
-                          style: const TextStyle(color: AppColors.lossRed, fontSize: 13),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.lossRed,
+                          ),
                         ),
                       ),
                     ],
@@ -628,6 +644,7 @@ class _SwipeToExecuteSliderState extends State<_SwipeToExecuteSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final themeColor = widget.isBuy ? AppColors.gainGreen : AppColors.lossRed;
 
     return LayoutBuilder(
@@ -648,10 +665,9 @@ class _SwipeToExecuteSliderState extends State<_SwipeToExecuteSlider> {
                     ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
                     : Text(
                         'SWIPE TO ${widget.isBuy ? 'BUY' : 'SELL'} ${widget.symbol} ▶▶',
-                        style: TextStyle(
+                        style: textTheme.titleMedium?.copyWith(
                           color: widget.isValid ? AppColors.textPrimary : AppColors.textMuted,
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
                         ),
                       ),
               ),

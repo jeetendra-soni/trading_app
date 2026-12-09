@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/features/chart/presentation/screens/stock_chart_screen.dart';
 import 'package:trading_app/features/market/presentation/screens/market_screen.dart';
@@ -19,7 +20,7 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/watchlist',
+    initialLocation: AppRoutes.watchlist,
     routes: [
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
@@ -28,26 +29,26 @@ class AppRouter {
         },
         routes: [
           GoRoute(
-            path: '/market',
+            path: AppRoutes.market,
             builder: (context, state) => const MarketScreen(),
           ),
           GoRoute(
-            path: '/watchlist',
+            path: AppRoutes.watchlist,
             builder: (context, state) => const WatchlistScreen(),
           ),
           GoRoute(
-            path: '/holdings',
+            path: AppRoutes.holdings,
             builder: (context, state) => const HoldingsScreen(),
           ),
           GoRoute(
-            path: '/orders',
+            path: AppRoutes.orders,
             builder: (context, state) => const OrdersScreen(),
           ),
         ],
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
-        path: '/stock_detail',
+        path: AppRoutes.stockDetail,
         builder: (context, state) {
           final symbol = state.uri.queryParameters['symbol'] ?? 'RELIANCE';
           return StockChartScreen(initialSymbol: symbol);
@@ -55,7 +56,7 @@ class AppRouter {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
-        path: '/trade',
+        path: AppRoutes.trade,
         builder: (context, state) {
           final symbol = state.uri.queryParameters['symbol'] ?? 'RELIANCE';
           final typeStr = state.uri.queryParameters['type'] ?? 'buy';
@@ -79,26 +80,26 @@ class MainShellScaffold extends StatelessWidget {
 
   int _calculateSelectedIndex(BuildContext context) {
     final String location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/market')) return 0;
-    if (location.startsWith('/watchlist')) return 1;
-    if (location.startsWith('/holdings')) return 2;
-    if (location.startsWith('/orders')) return 3;
+    if (location.startsWith(AppRoutes.market)) return 0;
+    if (location.startsWith(AppRoutes.watchlist)) return 1;
+    if (location.startsWith(AppRoutes.holdings)) return 2;
+    if (location.startsWith(AppRoutes.orders)) return 3;
     return 1;
   }
 
   void _onItemTapped(int index, BuildContext context) {
     switch (index) {
       case 0:
-        context.go('/market');
+        context.go(AppRoutes.market);
         break;
       case 1:
-        context.go('/watchlist');
+        context.go(AppRoutes.watchlist);
         break;
       case 2:
-        context.go('/holdings');
+        context.go(AppRoutes.holdings);
         break;
       case 3:
-        context.go('/orders');
+        context.go(AppRoutes.orders);
         break;
     }
   }

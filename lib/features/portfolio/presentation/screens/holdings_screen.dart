@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/utils/formatters.dart';
@@ -136,7 +137,7 @@ class HoldingsScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 24),
                                   ElevatedButton(
-                                    onPressed: () => context.go('/watchlist'),
+                                    onPressed: () => context.go(AppRoutes.watchlist),
                                     child: const Text('Go to Watchlist'),
                                   ),
                                 ],
@@ -200,10 +201,8 @@ class PortfolioSummaryCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       summary.totalInvested.formatRupees(),
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -211,20 +210,15 @@ class PortfolioSummaryCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'Current Value',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       summary.currentMarketValue.formatRupees(),
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -310,18 +304,14 @@ class HoldingTile extends ConsumerWidget {
           children: [
             Text(
               holding.symbol,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-                fontSize: 16,
               ),
             ),
             Text(
               currentValue.formatRupees(),
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-                fontSize: 16,
               ),
             ),
           ],
@@ -342,10 +332,7 @@ class HoldingTile extends ConsumerWidget {
                   ),
                   Text(
                     'LTP ${Money.fromPaise(ltpPaise).formatRupees()}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -353,11 +340,10 @@ class HoldingTile extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'P&L',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
                       color: AppColors.textMuted,
-                      fontSize: 12,
                     ),
                   ),
                   Text(
@@ -374,7 +360,7 @@ class HoldingTile extends ConsumerWidget {
           ),
         ),
         onTap: () {
-          context.push('/trade?symbol=${holding.symbol}');
+          context.push(AppRoutes.tradePath(symbol: holding.symbol));
         },
       ),
     );
