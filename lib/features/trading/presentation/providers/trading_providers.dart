@@ -4,6 +4,7 @@ import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/features/portfolio/data/holdings_repository_impl.dart';
 import 'package:trading_app/features/portfolio/domain/models/holding_model.dart';
 import 'package:trading_app/features/portfolio/domain/repositories/holdings_repository.dart';
+import 'package:trading_app/features/portfolio/presentation/providers/holdings_providers.dart';
 import 'package:trading_app/features/trading/data/trading_repository_impl.dart';
 import 'package:trading_app/features/trading/domain/models/order_model.dart';
 import 'package:trading_app/features/trading/domain/repositories/trading_repository.dart';
@@ -194,6 +195,7 @@ class OrderExecutionNotifier
       // Refresh Providers
       _ref.read(walletBalanceProvider.notifier).loadWallet();
       _ref.read(orderHistoryProvider.notifier).addOrderLocally(order);
+      _ref.read(holdingsListNotifierProvider.notifier).loadHoldings();
 
       state = AsyncValue.data(order);
       return order;

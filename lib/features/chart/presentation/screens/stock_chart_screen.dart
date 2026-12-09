@@ -11,6 +11,7 @@ import 'package:trading_app/features/chart/domain/models/chart_indicator.dart';
 import 'package:trading_app/features/chart/presentation/providers/chart_data_provider.dart';
 import 'package:trading_app/features/chart/presentation/providers/chart_indicator_provider.dart';
 import 'package:trading_app/features/chart/presentation/providers/chart_settings_provider.dart';
+import 'package:trading_app/features/chart/presentation/providers/selected_timeframe_provider.dart';
 import 'package:trading_app/features/chart/presentation/widgets/candle_info_sheet.dart';
 import 'package:trading_app/features/chart/presentation/widgets/candle_ohlc_header.dart';
 import 'package:trading_app/features/chart/presentation/widgets/candlestick_chart_canvas.dart';
@@ -86,6 +87,22 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(selectedTimeframeProvider, (previous, next) {
+      if (previous != next) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _scrollToLatest();
+        });
+      }
+    });
+
+    ref.listen(selectedStockSymbolProvider, (previous, next) {
+      if (previous != next) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _scrollToLatest();
+        });
+      }
+    });
+
     final chartStateAsync = ref.watch(chartDataProvider);
     final activeIndicators = ref.watch(chartIndicatorProvider);
     final settings = ref.watch(chartSettingsProvider);
