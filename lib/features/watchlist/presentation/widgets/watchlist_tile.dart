@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/features/market/presentation/providers/market_providers.dart';
 import 'package:trading_app/features/market/presentation/widgets/price_cell.dart';
@@ -51,22 +52,17 @@ class WatchlistStockTile extends ConsumerWidget {
           ),
           title: Text(
             symbol,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-              fontSize: 16,
-            ),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           subtitle: Text(
             stock?.name ?? symbol,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
           trailing: PriceCell(ticker: ticker),
           onTap: () {
-            context.push('/stock_detail?symbol=$symbol');
+            context.push(AppRoutes.stockDetailPath(symbol));
           },
         ),
       ),

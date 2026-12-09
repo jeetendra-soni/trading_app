@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/responsive_center.dart';
@@ -180,7 +181,7 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                        context.push('/trade?symbol=${widget.symbol}&type=buy');
+                        context.push(AppRoutes.tradePath(symbol: widget.symbol, type: 'buy'));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.gainGreen,
@@ -197,7 +198,7 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
-                        context.push('/trade?symbol=${widget.symbol}&type=sell');
+                        context.push(AppRoutes.tradePath(symbol: widget.symbol, type: 'sell'));
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.lossRed,

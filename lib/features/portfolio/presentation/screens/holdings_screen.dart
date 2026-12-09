@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/utils/formatters.dart';
@@ -13,6 +14,10 @@ import 'package:trading_app/features/portfolio/presentation/providers/holdings_p
 class HoldingsScreen extends ConsumerWidget {
   const HoldingsScreen({super.key});
 
+  Future<void> _refreshHoldings(WidgetRef ref) async {
+    await ref.read(holdingsListNotifierProvider.notifier).loadHoldings();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(portfolioSummaryProvider);
@@ -22,119 +27,140 @@ class HoldingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Portfolio Holdings'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh Holdings',
+            onPressed: () => _refreshHoldings(ref),
+          ),
+        ],
       ),
       body: ResponsiveCenter(
-        child: Column(
-          children: [
-            // Portfolio Summary Card
-            PortfolioSummaryCard(summary: summary),
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          backgroundColor: AppColors.surface,
+          onRefresh: () => _refreshHoldings(ref),
+          child: Column(
+            children: [
+              // Portfolio Summary Card
+              PortfolioSummaryCard(summary: summary),
 
-            const Divider(),
+              const Divider(),
 
-            // Header Controls Row (Sorting)
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${holdings.length} Holdings',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      const Icon(Icons.sort,
-                          size: 18, color: AppColors.textSecondary),
-                      const SizedBox(width: 4),
-                      DropdownButtonHideUnderline(
-                        child: DropdownButton<HoldingSortOption>(
-                          value: currentSort,
-                          dropdownColor: AppColors.surface,
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          onChanged: (option) {
-                            if (option != null) {
-                              ref
-                                  .read(holdingsSortOptionProvider.notifier)
-                                  .state = option;
-                            }
-                          },
-                          items: const [
-                            DropdownMenuItem(
-                              value: HoldingSortOption.pnlDescending,
-                              child: Text('Sort by P&L (High -> Low)'),
-                            ),
-                            DropdownMenuItem(
-                              value: HoldingSortOption.currentValueDescending,
-                              child: Text('Sort by Value (High -> Low)'),
-                            ),
-                            DropdownMenuItem(
-                              value: HoldingSortOption.symbolAscending,
-                              child: Text('Sort by Symbol (A -> Z)'),
-                            ),
-                          ],
-                        ),
+              // Header Controls Row (Sorting)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${holdings.length} Holdings',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
                       ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // Holdings List or Empty State
-            Expanded(
-              child: holdings.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.pie_chart_outline_rounded,
-                            size: 64,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'No Holdings Available',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                    ),
+                    Row(
+                      children: [
+                        const Icon(Icons.sort,
+                            size: 18, color: AppColors.textSecondary),
+                        const SizedBox(width: 4),
+                        DropdownButtonHideUnderline(
+                          child: DropdownButton<HoldingSortOption>(
+                            value: currentSort,
+                            dropdownColor: AppColors.surface,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
+                            onChanged: (option) {
+                              if (option != null) {
+                                ref
+                                    .read(holdingsSortOptionProvider.notifier)
+                                    .state = option;
+                              }
+                            },
+                            items: const [
+                              DropdownMenuItem(
+                                value: HoldingSortOption.pnlDescending,
+                                child: Text('Sort by P&L (High -> Low)'),
+                              ),
+                              DropdownMenuItem(
+                                value: HoldingSortOption.currentValueDescending,
+                                child: Text('Sort by Value (High -> Low)'),
+                              ),
+                              DropdownMenuItem(
+                                value: HoldingSortOption.symbolAscending,
+                                child: Text('Sort by Symbol (A -> Z)'),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Buy stocks from market or watchlist to see portfolio P&L',
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
-                          const SizedBox(height: 24),
-                          ElevatedButton(
-                            onPressed: () => context.go('/watchlist'),
-                            child: const Text('Go to Watchlist'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Holdings List or Empty State
+              Expanded(
+                child: holdings.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.4,
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.pie_chart_outline_rounded,
+                                    size: 64,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'No Holdings Available',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Buy stocks from market or watchlist to see portfolio P&L',
+                                    style: TextStyle(color: AppColors.textSecondary),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  ElevatedButton(
+                                    onPressed: () => context.go(AppRoutes.watchlist),
+                                    child: const Text('Go to Watchlist'),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: holdings.length,
+                        separatorBuilder: (context, index) => const Divider(),
+                        itemBuilder: (context, index) {
+                          final holding = holdings[index];
+                          return HoldingTile(
+                            key: ValueKey(holding.symbol),
+                            holding: holding,
+                          );
+                        },
                       ),
-                    )
-                  : ListView.separated(
-                      itemCount: holdings.length,
-                      separatorBuilder: (context, index) => const Divider(),
-                      itemBuilder: (context, index) {
-                        final holding = holdings[index];
-                        return HoldingTile(
-                          key: ValueKey(holding.symbol),
-                          holding: holding,
-                        );
-                      },
-                    ),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -175,10 +201,8 @@ class PortfolioSummaryCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       summary.totalInvested.formatRupees(),
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -186,20 +210,15 @@ class PortfolioSummaryCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'Current Value',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       summary.currentMarketValue.formatRupees(),
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -285,18 +304,14 @@ class HoldingTile extends ConsumerWidget {
           children: [
             Text(
               holding.symbol,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-                fontSize: 16,
               ),
             ),
             Text(
               currentValue.formatRupees(),
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-                fontSize: 16,
               ),
             ),
           ],
@@ -317,10 +332,7 @@ class HoldingTile extends ConsumerWidget {
                   ),
                   Text(
                     'LTP ${Money.fromPaise(ltpPaise).formatRupees()}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -328,11 +340,10 @@ class HoldingTile extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'P&L',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
                       color: AppColors.textMuted,
-                      fontSize: 12,
                     ),
                   ),
                   Text(
@@ -349,7 +360,7 @@ class HoldingTile extends ConsumerWidget {
           ),
         ),
         onTap: () {
-          context.push('/trade?symbol=${holding.symbol}');
+          context.push(AppRoutes.tradePath(symbol: holding.symbol));
         },
       ),
     );

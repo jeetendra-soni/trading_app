@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trading_app/core/constants/app_routes.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/responsive_center.dart';
 import 'package:trading_app/features/market/domain/models/stock.dart';
@@ -71,22 +72,17 @@ class StockMarketTile extends ConsumerWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         title: Text(
           stock.symbol,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-            fontSize: 16,
-          ),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
         ),
         subtitle: Text(
           stock.name,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 12,
-          ),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: PriceCell(ticker: ticker),
         onTap: () {
-          context.push('/stock_detail?symbol=${stock.symbol}');
+          context.push(AppRoutes.stockDetailPath(stock.symbol));
         },
       ),
     );
