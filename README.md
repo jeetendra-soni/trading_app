@@ -292,7 +292,7 @@ Local persistence is powered by Hive key-value boxes initialized during app star
 ### Steps to Run
 1. **Clone Repository**:
    ```bash
-   git clone https://github.com/your-username/trading_app.git
+   git clone https://github.com/jeetendra-soni/trading_app.git
    cd trading_app
    ```
 
