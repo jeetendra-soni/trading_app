@@ -79,6 +79,108 @@ class OrderHistoryNotifier
   }
 }
 
+/// State model for paginated orders
+class PaginatedOrdersState {
+  final List<OrderModel> orders;
+  final int currentPage;
+  final int pageSize;
+  final int totalCount;
+  final bool isLoading;
+
+  const PaginatedOrdersState({
+    required this.orders,
+    required this.currentPage,
+    required this.pageSize,
+    required this.totalCount,
+    this.isLoading = false,
+  });
+
+  int get totalPages {
+    if (totalCount == 0) return 1;
+    return (totalCount / pageSize).ceil();
+  }
+
+  bool get hasNextPage => currentPage < totalPages;
+  bool get hasPreviousPage => currentPage > 1;
+
+  PaginatedOrdersState copyWith({
+    List<OrderModel>? orders,
+    int? currentPage,
+    int? pageSize,
+    int? totalCount,
+    bool? isLoading,
+  }) {
+    return PaginatedOrdersState(
+      orders: orders ?? this.orders,
+      currentPage: currentPage ?? this.currentPage,
+      pageSize: pageSize ?? this.pageSize,
+      totalCount: totalCount ?? this.totalCount,
+      isLoading: isLoading ?? this.isLoading,
+    );
+  }
+}
+
+class PaginatedOrdersNotifier extends StateNotifier<PaginatedOrdersState> {
+  final TradingRepository _repository;
+
+  PaginatedOrdersNotifier(this._repository)
+      : super(const PaginatedOrdersState(
+          orders: [],
+          currentPage: 1,
+          pageSize: 10,
+          totalCount: 0,
+          isLoading: true,
+        )) {
+    loadOrders();
+  }
+
+  Future<void> loadOrders({int? page, int? pageSize}) async {
+    state = state.copyWith(isLoading: true);
+    final targetPage = page ?? state.currentPage;
+    final targetPageSize = pageSize ?? state.pageSize;
+
+    final totalCount = await _repository.getTotalOrdersCount();
+    final orders = await _repository.getPaginatedOrders(
+      page: targetPage,
+      pageSize: targetPageSize,
+    );
+
+    state = PaginatedOrdersState(
+      orders: orders,
+      currentPage: targetPage,
+      pageSize: targetPageSize,
+      totalCount: totalCount,
+      isLoading: false,
+    );
+  }
+
+  void nextPage() {
+    if (state.hasNextPage) {
+      loadOrders(page: state.currentPage + 1);
+    }
+  }
+
+  void previousPage() {
+    if (state.hasPreviousPage) {
+      loadOrders(page: state.currentPage - 1);
+    }
+  }
+
+  void setPageSize(int size) {
+    loadOrders(page: 1, pageSize: size);
+  }
+
+  void refresh() {
+    loadOrders(page: 1);
+  }
+}
+
+final paginatedOrdersProvider =
+    StateNotifierProvider<PaginatedOrdersNotifier, PaginatedOrdersState>((ref) {
+  final repo = ref.watch(tradingRepositoryProvider);
+  return PaginatedOrdersNotifier(repo);
+});
+
 /// Order Execution Service Notifier
 final orderExecutionProvider =
     StateNotifierProvider<OrderExecutionNotifier, AsyncValue<OrderModel?>>(
@@ -195,6 +297,7 @@ class OrderExecutionNotifier
       // Refresh Providers
       _ref.read(walletBalanceProvider.notifier).loadWallet();
       _ref.read(orderHistoryProvider.notifier).addOrderLocally(order);
+      _ref.read(paginatedOrdersProvider.notifier).refresh();
       _ref.read(holdingsListNotifierProvider.notifier).loadHoldings();
 
       state = AsyncValue.data(order);

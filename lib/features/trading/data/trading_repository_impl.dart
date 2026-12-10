@@ -45,6 +45,25 @@ class TradingRepositoryImpl implements TradingRepository {
   }
 
   @override
+  Future<int> getTotalOrdersCount() async {
+    return _ordersBox.length;
+  }
+
+  @override
+  Future<List<OrderModel>> getPaginatedOrders({
+    required int page,
+    required int pageSize,
+  }) async {
+    final allOrders = await getOrderHistory();
+    final startIndex = (page - 1) * pageSize;
+    if (startIndex >= allOrders.length) {
+      return [];
+    }
+    final endIndex = (startIndex + pageSize).clamp(0, allOrders.length);
+    return allOrders.sublist(startIndex, endIndex);
+  }
+
+  @override
   Future<void> saveOrder(OrderModel order) async {
     await _ordersBox.put(order.id, jsonEncode(order.toJson()));
   }

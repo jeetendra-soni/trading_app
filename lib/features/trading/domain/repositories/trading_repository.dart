@@ -5,5 +5,10 @@ abstract class TradingRepository {
   Future<Money> getWalletBalance();
   Future<void> updateWalletBalance(Money newBalance);
   Future<List<OrderModel>> getOrderHistory();
+  Future<List<OrderModel>> getPaginatedOrders({
+    required int page,
+    required int pageSize,
+  });
+  Future<int> getTotalOrdersCount();
   Future<void> saveOrder(OrderModel order);
 }
