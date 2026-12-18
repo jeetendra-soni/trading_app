@@ -131,6 +131,12 @@ class _CandlestickChartCanvasState extends State<CandlestickChartCanvas> {
   }
 
   @override
+  void dispose() {
+    _chartController.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(CandlestickChartCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.candles != oldWidget.candles ||

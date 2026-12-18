@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trading_app/core/constants/app_routes.dart';
+import 'package:trading_app/core/errors/app_exception.dart';
 import 'package:trading_app/core/money/money.dart';
 import 'package:trading_app/core/theme/app_colors.dart';
 import 'package:trading_app/core/widgets/responsive_center.dart';
@@ -98,9 +99,10 @@ class _TradingTicketScreenState extends ConsumerState<TradingTicketScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final message = e is AppException ? e.message : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content: Text(message),
             backgroundColor: AppColors.lossRed,
           ),
         );

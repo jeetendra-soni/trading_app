@@ -23,6 +23,8 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     final stockRepo = ref.watch(marketRepositoryProvider);
     final stock = stockRepo.getStockBySymbol(widget.symbol);
     final ticker = ref.watch(tickerProvider(widget.symbol));
@@ -31,15 +33,21 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
 
     final ltpPaise = ticker?.ltpInPaise ?? stock?.initialPriceInPaise ?? 0;
 
+    final dayHigh = stock?.getDayHigh(ltpPaise).formatRupees() ?? '₹0.00';
+    final dayLow = stock?.getDayLow(ltpPaise).formatRupees() ?? '₹0.00';
+    final fiftyTwoHigh = stock?.get52WeekHigh(ltpPaise).formatRupees() ?? '₹0.00';
+    final fiftyTwoLow = stock?.get52WeekLow(ltpPaise).formatRupees() ?? '₹0.00';
+
     return Scaffold(
+      key: ValueKey('stock_detail_screen_${widget.symbol}'),
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.symbol),
+            Text(widget.symbol, key: ValueKey('detail_symbol_${widget.symbol}')),
             Text(
               stock?.name ?? '',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: textTheme.bodySmall,
             ),
           ],
         ),
@@ -63,23 +71,22 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                             children: [
                               Text(
                                 stock?.sector ?? 'Equity',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                ),
+                                style: textTheme.bodySmall,
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 Money.fromPaise(ltpPaise).formatRupees(),
-                                style: const TextStyle(
-                                  fontSize: 28,
+                                style: textTheme.displaySmall?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
                             ],
                           ),
-                          PriceCell(ticker: ticker),
+                          PriceCell(
+                            key: ValueKey('detail_price_cell_${widget.symbol}'),
+                            ticker: ticker,
+                          ),
                         ],
                       ),
                     ),
@@ -92,11 +99,12 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                         children: ['1D', '1W', '1M', '1Y', 'ALL'].map((tf) {
                           final isSelected = _selectedTimeframe == tf;
                           return ChoiceChip(
+                            key: ValueKey('timeframe_chip_$tf'),
                             label: Text(tf),
                             selected: isSelected,
                             selectedColor: AppColors.primary,
                             backgroundColor: AppColors.surface,
-                            labelStyle: TextStyle(
+                            labelStyle: textTheme.labelMedium?.copyWith(
                               color: isSelected ? Colors.white : AppColors.textSecondary,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                             ),
@@ -134,28 +142,26 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Key Statistics',
-                                style: TextStyle(
-                                  fontSize: 16,
+                                style: textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 16),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  _buildStatItem('Day High', Money.fromPaise((ltpPaise * 1.02).round()).formatRupees()),
-                                  _buildStatItem('Day Low', Money.fromPaise((ltpPaise * 0.98).round()).formatRupees()),
+                                  _buildStatItem(context, 'Day High', dayHigh),
+                                  _buildStatItem(context, 'Day Low', dayLow),
                                 ],
                               ),
                               const SizedBox(height: 12),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  _buildStatItem('52W High', Money.fromPaise((ltpPaise * 1.25).round()).formatRupees()),
-                                  _buildStatItem('52W Low', Money.fromPaise((ltpPaise * 0.80).round()).formatRupees()),
+                                  _buildStatItem(context, '52W High', fiftyTwoHigh),
+                                  _buildStatItem(context, '52W Low', fiftyTwoLow),
                                 ],
                               ),
                             ],
@@ -180,6 +186,7 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
+                      key: ValueKey('detail_buy_button_${widget.symbol}'),
                       onPressed: () {
                         context.push(AppRoutes.tradePath(symbol: widget.symbol, type: 'buy'));
                       },
@@ -188,15 +195,19 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                         foregroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      child: const Text(
+                      child: Text(
                         'BUY',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: ElevatedButton(
+                      key: ValueKey('detail_sell_button_${widget.symbol}'),
                       onPressed: () {
                         context.push(AppRoutes.tradePath(symbol: widget.symbol, type: 'sell'));
                       },
@@ -205,9 +216,12 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      child: const Text(
+                      child: Text(
                         'SELL',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -220,21 +234,20 @@ class _StockDetailScreenState extends ConsumerState<StockDetailScreen> {
     );
   }
 
-  Widget _buildStatItem(String label, String value) {
+  Widget _buildStatItem(BuildContext context, String label, String value) {
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          style: textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            fontSize: 14,
           ),
         ),
       ],

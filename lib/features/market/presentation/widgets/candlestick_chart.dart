@@ -108,6 +108,12 @@ class _JapaneseCandlestickChartState extends State<JapaneseCandlestickChart> {
   }
 
   @override
+  void dispose() {
+    _chartController.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(JapaneseCandlestickChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.candles != oldWidget.candles) {

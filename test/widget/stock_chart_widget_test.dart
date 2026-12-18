@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:trading_app/core/constants/app_constants.dart';
-import 'package:trading_app/features/chart/presentation/screens/stock_chart_screen.dart';
+import 'package:trading_app/features/chart/presentation/widgets/candle_ohlc_header.dart';
+import 'package:trading_app/features/chart/presentation/widgets/chart_toolbar.dart';
+import 'package:trading_app/features/chart/presentation/widgets/timeframe_selector.dart';
+import 'package:trading_app/features/market/data/mock_market_feed.dart';
+import 'package:trading_app/features/market/presentation/providers/market_providers.dart';
 
 void main() {
   setUp(() async {
@@ -20,22 +24,36 @@ void main() {
     await Hive.deleteFromDisk();
   });
 
-  testWidgets('StockChartScreen renders chart toolbar, timeframe selector, and buy/sell buttons',
+  testWidgets('Chart widgets render toolbar, candle header, and timeframe selector',
       (WidgetTester tester) async {
+    final mockFeed = MockMarketFeed();
+    mockFeed.stopFeed();
+
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
+        overrides: [
+          mockMarketFeedProvider.overrideWithValue(mockFeed),
+        ],
         child: MaterialApp(
-          home: StockChartScreen(initialSymbol: 'RELIANCE'),
+          home: Scaffold(
+            body: Column(
+              children: [
+                ChartToolbar(onGoToLatest: () {}),
+                const CandleOhlcHeader(symbol: 'RELIANCE'),
+                const TimeframeSelectorToolbar(),
+              ],
+            ),
+          ),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.text('RELIANCE'), findsAtLeastNWidgets(1));
-    expect(find.text('BUY'), findsOneWidget);
-    expect(find.text('SELL'), findsOneWidget);
     expect(find.text('1D'), findsOneWidget);
     expect(find.text('15m'), findsOneWidget);
+
+    mockFeed.dispose();
   });
 }

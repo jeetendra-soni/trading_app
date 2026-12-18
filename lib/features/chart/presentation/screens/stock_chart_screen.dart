@@ -28,16 +28,32 @@ class StockChartScreen extends ConsumerStatefulWidget {
 
 class _StockChartScreenState extends ConsumerState<StockChartScreen> {
   int? _selectedIndex;
-  double _candleWidth = 18.0;
+  final double _candleWidth = 18.0;
   final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(selectedStockSymbolProvider.notifier).state = widget.initialSymbol;
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(selectedStockSymbolProvider.notifier).state = widget.initialSymbol;
       _scrollToLatest();
     });
+  }
+
+  @override
+  void didUpdateWidget(StockChartScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSymbol != oldWidget.initialSymbol) {
+      Future.microtask(() {
+        if (mounted) {
+          ref.read(selectedStockSymbolProvider.notifier).state = widget.initialSymbol;
+        }
+      });
+    }
   }
 
   void _scrollToLatest() {
@@ -124,63 +140,67 @@ class _StockChartScreenState extends ConsumerState<StockChartScreen> {
 
             // Interactive Chart Canvas
             Expanded(
-              child: chartStateAsync.when(
-                data: (chartState) {
-                  final candles = chartState.candles;
-                  if (candles.isEmpty) {
-                    return const Center(child: Text('No candle data available'));
-                  }
+              child: Builder(
+                builder: (context) {
+                  final chartState = chartStateAsync.value;
+                  if (chartState != null) {
+                    final candles = chartState.candles;
+                    if (candles.isEmpty) {
+                      return const Center(child: Text('No candle data available'));
+                    }
 
-                  int minPaise = candles.first.lowInPaise;
-                  int maxPaise = candles.first.highInPaise;
-                  for (final c in candles) {
-                    if (c.lowInPaise < minPaise) minPaise = c.lowInPaise;
-                    if (c.highInPaise > maxPaise) maxPaise = c.highInPaise;
-                  }
+                    final subChartPanels = activeIndicators
+                        .where((i) =>
+                            i.isEnabled &&
+                            i.position == IndicatorPanelPosition.subChartPanel)
+                        .toList();
 
-                  final subChartPanels = activeIndicators
-                      .where((i) =>
-                          i.isEnabled &&
-                          i.position == IndicatorPanelPosition.subChartPanel)
-                      .toList();
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final totalAvailableHeight = constraints.maxHeight;
+                        final volumeHeight = settings.showVolume ? 40.0 : 0.0;
+                        final subPanelsHeight = subChartPanels.length * 60.0;
+                        final mainPriceCanvasHeight = (totalAvailableHeight -
+                                volumeHeight -
+                                subPanelsHeight)
+                            .clamp(120.0, 500.0);
 
-                  return LayoutBuilder(
-                    builder: (context, constraints) {
-                      final totalAvailableHeight = constraints.maxHeight;
-                      final volumeHeight = settings.showVolume ? 40.0 : 0.0;
-                      final subPanelsHeight = subChartPanels.length * 60.0;
-                      final mainPriceCanvasHeight = (totalAvailableHeight -
-                              volumeHeight -
-                              subPanelsHeight)
-                          .clamp(120.0, 500.0);
-
-
-                      return Column(
-                        children: [
-                          // Main Price & Overlay Canvas
-                          Expanded(
-                            child: CandlestickChartCanvas(
-                              candles: candles,
-                              indicatorValues: chartState.indicatorValues,
-                              activeIndicators: activeIndicators,
-                              settings: settings,
-                              candleWidth: _candleWidth,
-                              height: mainPriceCanvasHeight,
-                              selectedIndex: _selectedIndex,
-                              onCandleSelected: (index) {
-                                setState(() => _selectedIndex = index);
-                                _showCandleDetailsModal(
-                                    context, chartState, index);
-                              },
+                        return Column(
+                          children: [
+                            // Main Price & Overlay Canvas
+                            Expanded(
+                              child: CandlestickChartCanvas(
+                                candles: candles,
+                                indicatorValues: chartState.indicatorValues,
+                                activeIndicators: activeIndicators,
+                                settings: settings,
+                                candleWidth: _candleWidth,
+                                height: mainPriceCanvasHeight,
+                                selectedIndex: _selectedIndex,
+                                onCandleSelected: (index) {
+                                  setState(() => _selectedIndex = index);
+                                  _showCandleDetailsModal(
+                                      context, chartState, index);
+                                },
+                              ),
                             ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
+                          ],
+                        );
+                      },
+                    );
+                  }
+
+                  if (chartStateAsync.isLoading) {
+                    return const LoadingView(message: 'Loading financial chart...');
+                  }
+
+                  if (chartStateAsync.hasError) {
+                    return Center(
+                        child: Text('Error loading chart: ${chartStateAsync.error}'));
+                  }
+
+                  return const LoadingView(message: 'Loading financial chart...');
                 },
-                loading: () => const LoadingView(message: 'Loading financial chart...'),
-                error: (err, _) => Center(child: Text('Error loading chart: $err')),
               ),
             ),
 

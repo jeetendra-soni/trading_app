@@ -17,6 +17,30 @@ class Stock extends Equatable {
 
   Money get initialPrice => Money.fromPaise(initialPriceInPaise);
 
+  /// Calculated Day High statistic for the stock
+  Money getDayHigh(int ltpInPaise) {
+    final base = ltpInPaise > 0 ? ltpInPaise : initialPriceInPaise;
+    return Money.fromPaise((base * 1.02).round());
+  }
+
+  /// Calculated Day Low statistic for the stock
+  Money getDayLow(int ltpInPaise) {
+    final base = ltpInPaise > 0 ? ltpInPaise : initialPriceInPaise;
+    return Money.fromPaise((base * 0.98).round());
+  }
+
+  /// Calculated 52-Week High statistic for the stock
+  Money get52WeekHigh(int ltpInPaise) {
+    final base = ltpInPaise > 0 ? ltpInPaise : initialPriceInPaise;
+    return Money.fromPaise((base * 1.25).round());
+  }
+
+  /// Calculated 52-Week Low statistic for the stock
+  Money get52WeekLow(int ltpInPaise) {
+    final base = ltpInPaise > 0 ? ltpInPaise : initialPriceInPaise;
+    return Money.fromPaise((base * 0.80).round());
+  }
+
   Map<String, dynamic> toJson() => {
         'symbol': symbol,
         'name': name,

@@ -72,6 +72,7 @@ class OrdersScreen extends ConsumerWidget {
                         Text('Per page: ', style: textTheme.bodySmall),
                         DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
+                            key: const ValueKey('per_page_dropdown'),
                             value: paginatedState.pageSize,
                             dropdownColor: AppColors.surface,
                             style: textTheme.bodySmall?.copyWith(
@@ -162,6 +163,7 @@ class OrdersScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       OutlinedButton.icon(
+                        key: const ValueKey('previous_page_button'),
                         onPressed: paginatedState.hasPreviousPage
                             ? () => ref
                                 .read(paginatedOrdersProvider.notifier)
@@ -181,6 +183,7 @@ class OrdersScreen extends ConsumerWidget {
                         ),
                       ),
                       OutlinedButton.icon(
+                        key: const ValueKey('next_page_button'),
                         onPressed: paginatedState.hasNextPage
                             ? () => ref
                                 .read(paginatedOrdersProvider.notifier)
